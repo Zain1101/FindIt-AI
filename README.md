@@ -1,8 +1,5 @@
 # FindIt AI — Intelligent Lost and Found Portal
 
-**Course:** Web Engineering & AI  
-**University:** Air University, Islamabad  
-**Project Type:** AI-Powered Full-Stack Web Application
 
 ---
 
