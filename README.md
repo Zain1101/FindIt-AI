@@ -8,9 +8,9 @@
 
 ## 1. Project Overview
 
-FindIt AI is an intelligent lost and found web application designed
-to help university students and staff report, search, and recover
-lost belongings.
+FindIt AI is an intelligent lost and found web application
+designed to help university students and staff report, search,
+and recover lost belongings.
 
 The platform allows users to create accounts, publish lost and
 found item reports, upload images, browse available reports, and
@@ -18,7 +18,7 @@ interact with an AI-powered chatbot using natural language.
 
 Unlike traditional lost and found systems, FindIt AI combines
 semantic search and Large Language Models (LLMs) to identify
-potentially matching reports and provide context-based responses.
+potentially matching reports and generate context-based responses.
 
 ## 2. Problem Statement
 
@@ -41,8 +41,8 @@ who have lost belongings with those who have found them.
 - Allow users to upload images of reported items.
 - Implement natural language search using AI.
 - Retrieve relevant reports using semantic and keyword matching.
-- Generate context-grounded responses using a Large Language Model.
-- Maintain a modular and scalable application architecture.
+- Generate context-grounded responses using GPT-OSS 120B.
+- Maintain a modular and maintainable application architecture.
 
 ## 4. Core Features
 
@@ -53,7 +53,8 @@ who have lost belongings with those who have found them.
 - JWT-based authentication.
 - Protected API endpoints.
 - User-based authorization.
-- Token expiration and client-side session management.
+- Token expiration.
+- Client-side session management.
 
 ### Lost and Found Management
 
@@ -68,13 +69,13 @@ who have lost belongings with those who have found them.
 
 ### AI-Powered Chatbot
 
-- Natural language understanding.
+- Natural language query processing.
 - Lost and found intent detection.
 - Semantic similarity matching.
 - Keyword-based retrieval.
 - Context-grounded response generation.
 - Display of matching reports with images and details.
-- Fallback search when the LLM is unavailable.
+- Fallback retrieval when the LLM is unavailable.
 
 ## 5. Technology Stack
 
@@ -90,16 +91,17 @@ who have lost belongings with those who have found them.
 | PBKDF2 | Secure password hashing |
 | Pydantic | API request validation |
 | Sentence Transformers | Text embedding generation |
-| MiniLM-L6-v2 | Semantic similarity matching |
-| Groq API | LLM inference |
-| Llama 3.3 70B | Natural language response generation |
+| all-MiniLM-L6-v2 | Semantic similarity matching |
+| OpenAI GPT-OSS 120B | Natural language response generation |
+| Groq API | Cloud-based LLM inference |
+| React Markdown | Formatting AI-generated responses |
 | Pillow | Image validation and compression |
 | GitHub | Source code version control |
 
 ## 6. System Architecture
 
-The system follows a modular client-server architecture consisting
-of three main layers:
+The system follows a modular client-server architecture
+consisting of three main layers:
 
 1. Presentation Layer
 2. Application Layer
@@ -118,22 +120,44 @@ flowchart TD
 
     A <--> D[(MongoDB Atlas)]
     R <--> D
+    C <--> D
 
-    D --> S[Hybrid Retrieval System]
-    C --> S
+    C --> S[Hybrid Retrieval System]
 
-    S --> E[MiniLM Embedding Model]
-    E --> S
+    S <--> E[MiniLM Embedding Model]
 
-    S --> G[Groq - Llama 3.3 70B]
+    S --> G[Groq API - GPT-OSS 120B]
+
     G --> C
 
-    C --> F
+    C --> B
+    B --> F
 ```
+
+### Presentation Layer
+
+The presentation layer is developed using Next.js and React.
+It provides the user interface for authentication, report
+management, item browsing, filtering, and chatbot interaction.
+
+### Application Layer
+
+The application layer is developed using FastAPI. It handles
+authentication, authorization, report CRUD operations,
+input validation, image processing, and AI integration.
+
+### Database and AI Layer
+
+MongoDB Atlas stores users and item reports.
+
+MiniLM generates text embeddings for semantic retrieval,
+while GPT-OSS 120B generates natural language responses
+using the retrieved database context.
 
 ## 7. AI Pipeline
 
-FindIt AI uses a Retrieval-Augmented Generation (RAG) approach.
+FindIt AI uses a Retrieval-Augmented Generation (RAG)
+approach.
 
 Instead of relying only on the knowledge of a pretrained
 language model, the chatbot retrieves relevant information
@@ -144,28 +168,33 @@ flowchart TD
 
     A[User Question] --> B[Intent Detection]
 
-    B --> C[Filter Open Lost or Found Reports]
+    B --> C[Retrieve Open Reports from MongoDB]
 
-    C --> D[Text Preprocessing]
+    C --> D[Filter Lost or Found Reports]
 
     D --> E[MiniLM Embedding Generation]
     D --> F[Keyword Matching]
 
-    E --> G[Hybrid Similarity Ranking]
-    F --> G
+    E --> G[Cosine Similarity]
 
-    G --> H{Matching Reports?}
+    G --> H[Hybrid Similarity Ranking]
+    F --> H
 
-    H -->|Yes| I[Retrieve Top 5 Reports]
-    H -->|No| J[No Matching Reports Response]
+    H --> I{Matching Reports?}
 
-    I --> K[Construct Context and Prompt]
+    I -->|Yes| J[Retrieve Top 5 Reports]
 
-    K --> L[Groq Llama 3.3 70B]
+    I -->|No| K[No Matching Reports Response]
 
-    L --> M[Generate Grounded Answer]
+    J --> L[Construct Context and Prompt]
 
-    M --> N[Chatbot Response and Report Cards]
+    L --> M[Groq API]
+
+    M --> N[OpenAI GPT-OSS 120B]
+
+    N --> O[Generate Grounded Answer]
+
+    O --> P[Chatbot Response and Report Cards]
 ```
 
 ### Example Interaction
@@ -179,9 +208,9 @@ flowchart TD
 1. Detects that the user is searching for a found item.
 2. Retrieves currently open found-item reports.
 3. Converts the query and report descriptions into embeddings.
-4. Calculates semantic and keyword similarity.
-5. Retrieves the most relevant reports.
-6. Sends matching reports to the LLM as context.
+4. Calculates semantic similarity and keyword relevance.
+5. Ranks the most relevant reports.
+6. Sends matching reports to GPT-OSS 120B through Groq.
 7. Generates a response and displays matching report cards.
 
 If no relevant report exists, the chatbot informs the user
@@ -193,12 +222,22 @@ instead of inventing information.
 
 **Model:** sentence-transformers/all-MiniLM-L6-v2
 
+| Property | Details |
+|---|---|
+| Model type | Sentence Transformer |
+| Architecture | Transformer encoder |
+| Embedding dimensions | 384 |
+| Input | Text |
+| Output | Dense numerical vector |
+| Purpose | Semantic similarity and retrieval |
+| Execution | Local CPU inference |
+
 MiniLM is a pretrained sentence embedding model that converts
 text into 384-dimensional numerical vectors.
 
 These embeddings represent the semantic meaning of text and
 allow the application to identify similarities between
-different descriptions.
+different item descriptions.
 
 **Example:**
 
@@ -213,26 +252,41 @@ and suitable for CPU-based semantic search.
 
 ### 8.2 OpenAI GPT-OSS 120B
 
-**Model:** openai/gpt-oss-120b
+**Model ID:** openai/gpt-oss-120b
 
-**Inference Provider:** Groq
+| Property | Details |
+|---|---|
+| Developer | OpenAI |
+| Model type | Large Language Model |
+| Architecture | Mixture-of-Experts (MoE) |
+| Total parameters | Approximately 120 billion |
+| Input | Text and retrieved report context |
+| Output | Natural language response |
+| Inference provider | Groq |
+| Execution | Cloud-based inference |
 
-GPT-OSS 120B is an open-weight Large Language Model developed
-by OpenAI. It uses a Mixture-of-Experts (MoE) architecture with
-120 billion total parameters.
+GPT-OSS 120B is an open-weight Large Language Model
+developed by OpenAI.
 
-In FindIt AI, the model receives the user's question along with
-relevant lost and found reports retrieved from MongoDB.
+The model uses a Mixture-of-Experts architecture, where
+selected expert networks are activated during inference.
 
-It analyzes the supplied context and generates clear,
-human-readable responses.
+In FindIt AI, GPT-OSS 120B receives the user's question
+along with relevant lost and found reports retrieved from
+MongoDB.
 
-The model was selected for its reasoning capabilities,
-natural language understanding, and the availability of
-fast cloud-based inference through Groq.
+The model analyzes the supplied context and generates
+clear, human-readable responses.
+
+GPT-OSS 120B was selected because of its reasoning
+capabilities, natural language understanding, and
+availability through the Groq inference platform.
 
 The model is not trained or hosted locally. Inference is
 performed through the Groq API.
+
+Model reference:
+https://console.groq.com/docs/model/openai/gpt-oss-120b
 
 ### 8.3 Hybrid Retrieval
 
@@ -243,8 +297,9 @@ The ranking formula is:
 
 Final Score = Keyword Score + 0.7 × Semantic Score
 
-Semantic similarity is calculated using the cosine similarity
-of normalized embeddings.
+Semantic similarity is calculated using cosine similarity
+between normalized embeddings. Negative semantic similarity
+scores are clamped to zero before ranking.
 
 Additional filtering is performed using:
 
@@ -259,6 +314,29 @@ to the chatbot.
 
 The ranking weights and thresholds are manually configured
 rather than learned through model training.
+
+### 8.4 Model Responsibilities
+
+```mermaid
+flowchart LR
+
+    Q[User Query] --> M[MiniLM-L6-v2]
+
+    M --> V[384-Dimensional Embeddings]
+
+    V --> R[Hybrid Retrieval]
+
+    D[(MongoDB Reports)] --> R
+
+    R --> C[Relevant Context]
+
+    C --> G[GPT-OSS 120B via Groq]
+
+    G --> A[Generated Answer]
+```
+
+MiniLM is responsible for retrieval, while GPT-OSS 120B
+is responsible for response generation.
 
 ## 9. Database Design
 
@@ -316,12 +394,22 @@ erDiagram
         string category
         string type
         string location
+        string event_date
+        string contact
         string status
+        string image_data
+        string created_at
     }
 ```
 
 A single user can create multiple reports, while each report
 belongs to one user.
+
+Images are validated, compressed into JPEG format, encoded
+using Base64, and stored with report documents.
+
+SQLite is also available as a local development fallback
+when MongoDB is not configured.
 
 ## 10. Authentication and Security
 
@@ -358,6 +446,7 @@ sequenceDiagram
 
 - Salted PBKDF2 password hashing.
 - Signed JWT access tokens.
+- HS256 signature algorithm.
 - Token expiration after eight hours.
 - Input validation using Pydantic.
 - Server-side ownership verification.
@@ -366,9 +455,18 @@ sequenceDiagram
 - Environment variables for sensitive credentials.
 - Restricted CORS configuration.
 
-The current implementation uses client-side sessionStorage.
-Server-side session revocation and refresh tokens are planned
-as future authentication enhancements.
+### Current Session Management
+
+The application stores authentication tokens in browser
+sessionStorage.
+
+The user's authenticated state can be restored when the
+page is refreshed.
+
+Logout removes the token from browser storage.
+
+Server-side session revocation, refresh tokens, and secure
+authentication cookies are planned as future enhancements.
 
 ## 11. REST API Endpoints
 
@@ -421,11 +519,45 @@ of concerns and maintainability.
 - List rendering using map().
 - Data filtering using filter().
 - Asynchronous API requests.
+- Browser sessionStorage.
 - Client-side state management.
 - Component reusability.
 
 The current frontend uses a single Next.js dashboard route
 with component-based internal navigation.
+
+### Component Architecture
+
+```mermaid
+flowchart TD
+
+    A[page.jsx - Main Application]
+
+    A --> B[Sidebar]
+    A --> C[Header]
+    A --> D[BrowseReports]
+    A --> E[AuthModal]
+    A --> F[ReportForm]
+    A --> G[MyReports]
+    A --> H[ReportDetails]
+    A --> I[Chatbot]
+
+    D --> J[ItemCard]
+    G --> J
+
+    E --> K[Modal]
+    H --> K
+
+    J --> L[ItemImage]
+    I --> L
+
+    A --> M[API Service]
+    E --> M
+    F --> M
+    I --> M
+
+    M --> N[FastAPI Backend]
+```
 
 ## 13. Project Structure
 
@@ -488,11 +620,14 @@ The application was tested through automated backend tests,
 manual AI integration testing, and frontend production
 compilation.
 
+### Functional Testing
+
 | Test | Result |
 |---|---|
 | Registration and login | Passed |
 | JWT authentication | Passed |
-| Report CRUD and ownership | Passed |
+| Report CRUD operations | Passed |
+| Report ownership verification | Passed |
 | Image upload and validation | Passed |
 | Chatbot retrieval | Passed |
 | MongoDB Atlas connection | Passed |
@@ -500,12 +635,29 @@ compilation.
 | Groq response generation | Passed |
 | Next.js production build | Passed |
 
-The automated backend test suite successfully completed
-four test cases in 18.721 seconds.
+### Automated Backend Testing
 
-All four automated tests passed.
+| Test Case | Result |
+|---|---|
+| test_auth | Passed |
+| test_chat | Passed |
+| test_crud_and_ownership | Passed |
+| test_image | Passed |
 
-The frontend production build also completed successfully.
+**Total automated tests:** 4
+
+**Passed tests:** 4
+
+**Failed tests:** 0
+
+**Execution time:** 18.721 seconds
+
+**Test pass rate:** 100%
+
+### Frontend Testing
+
+The Next.js production build completed successfully,
+confirming that the refactored frontend compiles correctly.
 
 These results demonstrate functional correctness for the tested
 scenarios. They do not represent a measured AI retrieval
@@ -513,7 +665,7 @@ accuracy percentage or production scalability benchmark.
 
 ## 15. Limitations
 
-- AI predictions represent potential matches rather than
+- AI predictions represent possible matches rather than
   proof of ownership.
 - The system depends on users submitting accurate reports.
 - Groq inference requires an internet connection.
@@ -522,11 +674,14 @@ accuracy percentage or production scalability benchmark.
   small report collection.
 - Email notifications are not currently implemented.
 - Advanced server-side session management is not yet implemented.
+- English-language item descriptions are the primary focus
+  of the current retrieval system.
 
 ## 16. Future Enhancements
 
 - Server-side session management.
-- Refresh tokens and secure authentication cookies.
+- Access and refresh token architecture.
+- Secure authentication cookies.
 - Automatic lost and found matching notifications.
 - Image-based similarity search.
 - Real-time communication between users.
@@ -541,11 +696,13 @@ FindIt AI demonstrates the integration of modern web engineering
 technologies and artificial intelligence in solving a practical
 university problem.
 
-By combining React, Next.js, FastAPI, MongoDB Atlas, semantic
-search, and Large Language Models, the application provides
-an intelligent platform for managing lost and found belongings.
+By combining React, Next.js, FastAPI, MongoDB Atlas,
+MiniLM-L6-v2, and OpenAI GPT-OSS 120B, the application
+provides an intelligent platform for managing lost and
+found belongings.
 
 The project demonstrates full-stack development, REST API
-design, database management, authentication, component-based
-architecture, and Retrieval-Augmented Generation within a
-single integrated application.
+design, database management, JWT authentication, React
+component-based architecture, semantic search, and
+Retrieval-Augmented Generation within a single integrated
+application.
